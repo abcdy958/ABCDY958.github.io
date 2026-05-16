@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎲 投骰子小游戏</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+SC:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --accent: #f093fb;
+            --dark: #1a1a2e;
+            --darker: #16213e;
+            --light: #eef2f3;
+            --gold: #ffd700;
+            --silver: #c0c0c0;
+            --success: #00ff88;
+            --danger: #ff6b6b;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, var(--dark) 0%, var(--darker) 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+            transition: all 0.5s ease;
+        }
+
+        body.theme-cyber {
+            --primary: #00ffff;
+            --secondary: #ff00ff;
+            --accent: #00ff00;
+            --dark: #000011;
+            --darker: #000022;
+        }
+
+        body.theme-sunset {
+            --primary: #ff6b6b;
+            --secondary: #ffa500;
+            --accent: #ffcc00;
+            --dark: #2d1b00;
+            --darker: #1a0f00;
+        }
+
+        body.theme-ocean {
+            --primary: #00bcd4;
+            --secondary: #009688;
+            --accent: #4caf50;
+            --dark: #001f3f;
+            --darker: #001a33;
+        }
+
+        body.theme-neon {
+            --primary: #ff00ff;
+            --secondary: #00ffff;
+            --accent: #ffff00;
+            --dark: #1a001a;
+            --darker: #0d000d;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .header-controls {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--light);
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--accent), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(102, 126, 234, 0.5);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 10px rgba(102, 126, 234, 0.5)); }
+            to { filter: drop-shadow(0 0 25px rgba(240, 147, 251, 0.8)); }
+        }
+
+        .subtitle {
+            color: var(--silver);
+            font-size: 1rem;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .mode-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: var(--light);
+            padding: 10px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn:hover, .mode-btn.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-color: transparent;
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .dice-container-wrapper {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin: 30px auto;
+        }
+
+        .dice-container {
+            perspective: 1000px;
+            width: 180px;
+            height: 180px;
+            position: relative;
+        }
+
+        .dice {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+            cursor: pointer;
+        }
+
+        .dice.rolling {
+            animation: roll 0.8s ease-out;
+        }
+
+        @keyframes roll {
+            0% { transform: rotateX(0deg) rotateY(0deg); }
+            20% { transform: rotateX(720deg) rotateY(540deg); }
+            40% { transform: rotateX(1080deg) rotateY(900deg); }
+            60% { transform: rotateX(1440deg) rotateY(1260deg); }
+            80% { transform: rotateX(1800deg) rotateY(1620deg); }
+            100% { transform: rotateX(2160deg) rotateY(1980deg); }
+        }
+
+        .dice-face {
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            background: linear-gradient(145deg, #ffffff, #e6e6e6);
+            border: 3px solid var(--primary);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.1);
+            backface-visibility: hidden;
+        }
+
+        .dice-face.front  { transform: rotateY(0deg) translateZ(90px); }
+        .dice-face.back   { transform: rotateY(180deg) translateZ(90px); }
+        .dice-face.right  { transform: rotateY(90deg) translateZ(90px); }
+        .dice-face.left   { transform: rotateY(-90deg) translateZ(90px); }
+        .dice-face.top    { transform: rotateX(90deg) translateZ(90px); }
+        .dice-face.bottom { transform: rotateX(-90deg) translateZ(90px); }
+
+        .dice-skin-gold .dice-face {
+            background: linear-gradient(145deg, #ffd700, #b8860b);
+            border-color: #ff8c00;
+        }
+
+        .dice-skin-gold .dot {
+            background: radial-gradient(circle, #fff 0%, #ccc 100%);
+        }
+
+        .dice-skin-neon .dice-face {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border-color: var(--accent);
+            box-shadow: 0 0 20px var(--accent), inset 0 0 20px rgba(240, 147, 251, 0.2);
+        }
+
+        .dice-skin-neon .dot {
+            background: var(--accent);
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        .dice-skin-fire .dice-face {
+            background: linear-gradient(145deg, #ff4500, #8b0000);
+            border-color: #ff0000;
+        }
+
+        .dice-skin-fire .dot {
+            background: radial-gradient(circle, #ffd700 0%, #ff0000 100%);
+        }
+
+        .dot {
+            width: 25px;
+            height: 25px;
+            background: radial-gradient(circle, #1a1a2e 0%, #0f0f1a 100%);
+            border-radius: 50%;
+            box-shadow: 
+                inset 2px 2px 4px rgba(255, 255, 255, 0.3),
+                inset -2px -2px 4px rgba(0, 0, 0, 0.3),
+                0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .bet-section {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .bet-section.hidden {
+            display: none;
+        }
+
+        .bet-section h3 {
+            color: var(--light);
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .bet-options {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .bet-option {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: var(--light);
+            padding: 12px 25px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .bet-option:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .bet-option.selected {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-color: transparent;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .roll-btn {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            padding: 20px 60px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 
+                0 10px 30px rgba(102, 126, 234, 0.4),
+                0 0 0 0 rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+
+        .roll-btn::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent,
+                rgba(255, 255, 255, 0.1),
+                transparent
+            );
+            transform: rotate(45deg);
+            transition: all 0.5s ease;
+        }
+
+        .roll-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 15px 40px rgba(102, 126, 234, 0.5),
+                0 0 50px rgba(102, 126, 234, 0.3);
+        }
+
+        .roll-btn:hover::before {
+            left: 100%;
+        }
+
+        .roll-btn:active {
+            transform: translateY(0);
+        }
+
+        .roll-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-display {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            color: var(--gold);
+            margin: 20px 0;
+            min-height: 60px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .result-display.success {
+            color: var(--success);
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+
+        .result-display.fail {
+            color: var(--danger);
+            text-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-label {
+            color: var(--silver);
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-shadow: 0 0 20px rgba(240, 147, 251, 0.5);
+        }
+
+        .history {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .history h3 {
+            color: var(--light);
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+
+        .history-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .history-item {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-family: 'Orbitron', monospace;
+            color: var(--light);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .history-item:hover {
+            transform: scale(1.05);
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.3));
+        }
+
+        .achievements-section {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .achievements-section h3 {
+            color: var(--light);
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 12px;
+        }
+
+        .achievement {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 10px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .achievement.locked {
+            opacity: 0.4;
+            filter: grayscale(100%);
+        }
+
+        .achievement.unlocked {
+            border-color: var(--gold);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+            animation: achievementPop 0.5s ease;
+        }
+
+        .achievement.unlocked::before {
+            content: '✓';
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            color: var(--gold);
+            font-size: 1rem;
+        }
+
+        @keyframes achievementPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .achievement-icon {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .achievement-name {
+            color: var(--light);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .achievement-desc {
+            color: var(--silver);
+            font-size: 0.75rem;
+            margin-top: 3px;
+        }
+
+        .tips-section {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .tips-section h3 {
+            color: var(--light);
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+
+        .tips-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .tip-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 15px;
+            border-radius: 10px;
+            color: var(--silver);
+            font-size: 0.9rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .daily-reward {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.15), rgba(255, 165, 0, 0.15));
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .daily-reward .reward-info {
+            text-align: left;
+        }
+
+        .daily-reward .reward-title {
+            color: var(--gold);
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .daily-reward .reward-desc {
+            color: var(--silver);
+            font-size: 0.9rem;
+        }
+
+        .daily-reward .claim-btn {
+            background: linear-gradient(135deg, var(--gold), #ff8c00);
+            border: none;
+            color: var(--dark);
+            padding: 12px 30px;
+            border-radius: 30px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .daily-reward .claim-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .daily-reward .claim-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .daily-reward .claimed {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .skin-selector {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .skin-selector h3 {
+            color: var(--light);
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .skin-options {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .skin-option {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            padding: 15px 25px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .skin-option:hover {
+            border-color: var(--primary);
+            transform: scale(1.05);
+        }
+
+        .skin-option.selected {
+            border-color: var(--gold);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        .skin-option .skin-icon {
+            font-size: 2rem;
+        }
+
+        .skin-option .skin-name {
+            color: var(--light);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .challenge-section {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .challenge-section h3 {
+            color: var(--light);
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .challenge-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .challenge-card {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.15), rgba(118, 75, 162, 0.15));
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .challenge-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .challenge-card.completed {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.15), rgba(0, 200, 100, 0.15));
+            border-color: rgba(0, 255, 136, 0.3);
+        }
+
+        .challenge-icon {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+
+        .challenge-name {
+            color: var(--light);
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .challenge-progress {
+            color: var(--silver);
+            font-size: 0.85rem;
+        }
+
+        .challenge-reward {
+            color: var(--gold);
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        .leaderboard-section {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .leaderboard-section h3 {
+            color: var(--light);
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .leaderboard-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 12px 15px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .leaderboard-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .leaderboard-item.rank-1 {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 165, 0, 0.1));
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .leaderboard-item.rank-2 {
+            background: linear-gradient(135deg, rgba(192, 192, 192, 0.2), rgba(160, 160, 160, 0.1));
+            border: 1px solid rgba(192, 192, 192, 0.3);
+        }
+
+        .leaderboard-item.rank-3 {
+            background: linear-gradient(135deg, rgba(205, 127, 50, 0.2), rgba(180, 100, 30, 0.1));
+            border: 1px solid rgba(205, 127, 50, 0.3);
+        }
+
+        .rank-badge {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--silver);
+        }
+
+        .rank-1 .rank-badge {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: var(--dark);
+        }
+
+        .rank-2 .rank-badge {
+            background: linear-gradient(135deg, #c0c0c0, #a0a0a0);
+            color: var(--dark);
+        }
+
+        .rank-3 .rank-badge {
+            background: linear-gradient(135deg, #cd7f32, #b4641e);
+            color: var(--dark);
+        }
+
+        .player-name {
+            flex: 1;
+            color: var(--light);
+            font-weight: 600;
+        }
+
+        .player-score {
+            font-family: 'Orbitron', monospace;
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        .confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            animation: confetti-fall 3s ease-out forwards;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .lights {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .light {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent), 0 0 20px var(--accent);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            25% { transform: translateY(-20px) translateX(10px); }
+            50% { transform: translateY(-10px) translateX(-10px); }
+            75% { transform: translateY(-30px) translateX(5px); }
+        }
+
+        .score-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .score-display {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 165, 0, 0.2));
+            padding: 15px 30px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .score-label {
+            color: var(--silver);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        .score-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            color: var(--gold);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+
+        .streak-display {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 200, 100, 0.2));
+            padding: 15px 30px;
+            border-radius: 15px;
+            border: 2px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .streak-label {
+            color: var(--silver);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        .streak-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            color: var(--success);
+            text-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        .level-display {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+            padding: 15px 30px;
+            border-radius: 15px;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .level-label {
+            color: var(--silver);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        .level-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 2rem;
+            color: var(--primary);
+            text-shadow: 0 0 15px rgba(102, 126, 234, 0.5);
+        }
+
+        .level-progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .level-progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: particle-fade 1s ease-out forwards;
+        }
+
+        @keyframes particle-fade {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(0);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 1.8rem; }
+            .dice-container { width: 130px; height: 130px; }
+            .dice-face { width: 130px; height: 130px; font-size: 2rem; }
+            .dice-face.front  { transform: rotateY(0deg) translateZ(65px); }
+            .dice-face.back   { transform: rotateY(180deg) translateZ(65px); }
+            .dice-face.right  { transform: rotateY(90deg) translateZ(65px); }
+            .dice-face.left   { transform: rotateY(-90deg) translateZ(65px); }
+            .dice-face.top    { transform: rotateX(90deg) translateZ(65px); }
+            .dice-face.bottom { transform: rotateX(-90deg) translateZ(65px); }
+            .dot { width: 18px; height: 18px; }
+            .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .stat-value { font-size: 1.4rem; }
+            .roll-btn { padding: 15px 40px; font-size: 1.2rem; }
+            .dice-container-wrapper { gap: 20px; }
+            .daily-reward { flex-direction: column; text-align: center; }
+            .daily-reward .reward-info { text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="lights" id="lights"></div>
+    <div class="confetti" id="confetti"></div>
+    
+    <div class="container">
+        <div class="header-controls">
+            <button class="control-btn" onclick="toggleSound()" id="soundBtn">🔊 音效</button>
+            <button class="control-btn" onclick="changeTheme()">🎨 主题</button>
+            <button class="control-btn" onclick="resetGame()">🔄 重置</button>
+        </div>
+        
+        <h1>🎲 投骰子</h1>
+        <p class="subtitle" id="subtitle">点击按钮或骰子开始游戏</p>
+        
+        <div class="mode-toggle">
+            <button class="mode-btn active" data-mode="single" onclick="setMode('single')">🎯 单骰子</button>
+            <button class="mode-btn" data-mode="double" onclick="setMode('double')">🎲🎲 双骰子</button>
+            <button class="mode-btn" data-mode="guess" onclick="setMode('guess')">🎰 猜大小</button>
+        </div>
+        
+        <div class="bet-section hidden" id="betSection">
+            <h3>选择你的赌注：</h3>
+            <div class="bet-options">
+                <div class="bet-option" data-bet="big" onclick="placeBet('big')">🔵 大 (7-12)</div>
+                <div class="bet-option" data-bet="small" onclick="placeBet('small')">🔴 小 (2-6)</div>
+                <div class="bet-option" data-bet="odd" onclick="placeBet('odd')">⚪ 单</div>
+                <div class="bet-option" data-bet="even" onclick="placeBet('even')">🟣 双</div>
+            </div>
+        </div>
+        
+        <div class="dice-container-wrapper" id="diceWrapper">
+            <div class="dice-container">
+                <div class="dice" id="dice1" onclick="rollDice()">
+                    <div class="dice-face front"><div class="dot"></div></div>
+                    <div class="dice-face back"><div class="dot"></div></div>
+                    <div class="dice-face right"><div class="dot"></div></div>
+                    <div class="dice-face left"><div class="dot"></div></div>
+                    <div class="dice-face top"><div class="dot"></div></div>
+                    <div class="dice-face bottom"><div class="dot"></div></div>
+                </div>
+            </div>
+        </div>
+        
+        <button class="roll-btn" id="rollBtn" onclick="rollDice()">
+            🎲 投掷骰子
+        </button>
+        
+        <div class="result-display" id="result"></div>
+        
+        <div class="score-section">
+            <div class="score-display">
+                <div class="score-label">积分</div>
+                <div class="score-value" id="scoreValue">0</div>
+            </div>
+            <div class="streak-display">
+                <div class="streak-label">连胜</div>
+                <div class="streak-value" id="streakValue">0</div>
+            </div>
+            <div class="level-display">
+                <div class="level-label">等级</div>
+                <div class="level-value" id="levelValue">1</div>
+                <div class="level-progress-bar">
+                    <div class="level-progress" id="levelProgress"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">投掷次数</div>
+                <div class="stat-value" id="totalRolls">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">当前点数</div>
+                <div class="stat-value" id="currentValue">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">最高点数</div>
+                <div class="stat-value" id="maxValue">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">胜率</div>
+                <div class="stat-value" id="winRate">-</div>
+            </div>
+        </div>
+        
+        <div class="daily-reward" id="dailyReward">
+            <div class="reward-info">
+                <div class="reward-title">📅 每日奖励</div>
+                <div class="reward-desc">领取每日奖励获得 50 积分</div>
+            </div>
+            <button class="claim-btn" onclick="claimDailyReward()" id="claimBtn">领取奖励</button>
+        </div>
+        
+        <div class="skin-selector">
+            <h3>🎨 骰子皮肤</h3>
+            <div class="skin-options" id="skinOptions">
+                <div class="skin-option selected" data-skin="default" onclick="setSkin('default')">
+                    <div class="skin-icon">🎲</div>
+                    <div class="skin-name">经典</div>
+                </div>
+                <div class="skin-option" data-skin="gold" onclick="setSkin('gold')">
+                    <div class="skin-icon">🥇</div>
+                    <div class="skin-name">黄金</div>
+                </div>
+                <div class="skin-option" data-skin="neon" onclick="setSkin('neon')">
+                    <div class="skin-icon">✨</div>
+                    <div class="skin-name">霓虹</div>
+                </div>
+                <div class="skin-option" data-skin="fire" onclick="setSkin('fire')">
+                    <div class="skin-icon">🔥</div>
+                    <div class="skin-name">火焰</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="challenge-section">
+            <h3>🎯 当前挑战</h3>
+            <div class="challenge-grid" id="challengeGrid">
+                <div class="challenge-card" id="challenge-rolls">
+                    <div class="challenge-icon">🎲</div>
+                    <div class="challenge-name">投掷达人</div>
+                    <div class="challenge-progress" id="progress-rolls">0/100</div>
+                    <div class="challenge-reward">奖励: 100积分</div>
+                </div>
+                <div class="challenge-card" id="challenge-wins">
+                    <div class="challenge-icon">🏆</div>
+                    <div class="challenge-name">常胜将军</div>
+                    <div class="challenge-progress" id="progress-wins">0/20</div>
+                    <div class="challenge-reward">奖励: 80积分</div>
+                </div>
+                <div class="challenge-card" id="challenge-streak">
+                    <div class="challenge-icon">🔥</div>
+                    <div class="challenge-name">连胜高手</div>
+                    <div class="challenge-progress" id="progress-streak">0/10</div>
+                    <div class="challenge-reward">奖励: 150积分</div>
+                </div>
+                <div class="challenge-card" id="challenge-perfect">
+                    <div class="challenge-icon">🌟</div>
+                    <div class="challenge-name">完美投掷</div>
+                    <div class="challenge-progress" id="progress-perfect">0/5</div>
+                    <div class="challenge-reward">奖励: 200积分</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="achievements-section">
+            <h3>🏆 成就</h3>
+            <div class="achievements-grid" id="achievementsGrid">
+                <div class="achievement locked" id="ach-first">
+                    <div class="achievement-icon">🎯</div>
+                    <div class="achievement-name">初次投掷</div>
+                    <div class="achievement-desc">完成第一次投掷</div>
+                </div>
+                <div class="achievement locked" id="ach-six">
+                    <div class="achievement-icon">⭐</div>
+                    <div class="achievement-name">完美六点</div>
+                    <div class="achievement-desc">掷出6点</div>
+                </div>
+                <div class="achievement locked" id="ach-double-six">
+                    <div class="achievement-icon">🌟</div>
+                    <div class="achievement-name">双龙戏珠</div>
+                    <div class="achievement-desc">掷出两个6</div>
+                </div>
+                <div class="achievement locked" id="ach-streak-3">
+                    <div class="achievement-icon">🔥</div>
+                    <div class="achievement-name">三连胜</div>
+                    <div class="achievement-desc">连续猜对3次</div>
+                </div>
+                <div class="achievement locked" id="ach-hundred">
+                    <div class="achievement-icon">💯</div>
+                    <div class="achievement-name">百次投掷</div>
+                    <div class="achievement-desc">累计投掷100次</div>
+                </div>
+                <div class="achievement locked" id="ach-lucky-seven">
+                    <div class="achievement-icon">🎰</div>
+                    <div class="achievement-name">幸运七</div>
+                    <div class="achievement-desc">双骰子总和为7</div>
+                </div>
+                <div class="achievement locked" id="ach-five-streak">
+                    <div class="achievement-icon">⚡</div>
+                    <div class="achievement-name">五连胜</div>
+                    <div class="achievement-desc">连续猜对5次</div>
+                </div>
+                <div class="achievement locked" id="ach-ten-streak">
+                    <div class="achievement-icon">🏅</div>
+                    <div class="achievement-name">十连胜</div>
+                    <div class="achievement-desc">连续猜对10次</div>
+                </div>
+                <div class="achievement locked" id="ach-thousand">
+                    <div class="achievement-icon">🔮</div>
+                    <div class="achievement-name">千分大师</div>
+                    <div class="achievement-desc">累计获得1000积分</div>
+                </div>
+                <div class="achievement locked" id="ach-all-sixes">
+                    <div class="achievement-icon">🎊</div>
+                    <div class="achievement-name">满贯</div>
+                    <div class="achievement-desc">单骰子掷出所有点数</div>
+                </div>
+                <div class="achievement locked" id="ach-leopard">
+                    <div class="achievement-icon">🐆</div>
+                    <div class="achievement-name">豹子王</div>
+                    <div class="achievement-desc">掷出豹子5次</div>
+                </div>
+                <div class="achievement locked" id="ach-pro">
+                    <div class="achievement-icon">👑</div>
+                    <div class="achievement-name">骰子大师</div>
+                    <div class="achievement-desc">解锁所有成就</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="leaderboard-section">
+            <h3>🏅 排行榜</h3>
+            <div class="leaderboard-list" id="leaderboardList">
+                <div class="leaderboard-item rank-1">
+                    <div class="rank-badge">1</div>
+                    <div class="player-name">骰子大师</div>
+                    <div class="player-score">12,580</div>
+                </div>
+                <div class="leaderboard-item rank-2">
+                    <div class="rank-badge">2</div>
+                    <div class="player-name">幸运星</div>
+                    <div class="player-score">8,920</div>
+                </div>
+                <div class="leaderboard-item rank-3">
+                    <div class="rank-badge">3</div>
+                    <div class="player-name">常胜将军</div>
+                    <div class="player-score">6,750</div>
+                </div>
+                <div class="leaderboard-item">
+                    <div class="rank-badge">4</div>
+                    <div class="player-name">骰子玩家</div>
+                    <div class="player-score">5,430</div>
+                </div>
+                <div class="leaderboard-item">
+                    <div class="rank-badge">5</div>
+                    <div class="player-name">新手小白</div>
+                    <div class="player-score">3,210</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tips-section">
+            <h3>💡 游戏小贴士</h3>
+            <div class="tips-list">
+                <div class="tip-item">🎯 空格键或回车键快速投掷</div>
+                <div class="tip-item">🎨 点击主题按钮切换视觉效果</div>
+                <div class="tip-item">🔊 音效可随时开关</div>
+                <div class="tip-item">🏆 完成成就获得额外奖励</div>
+                <div class="tip-item">📅 记得领取每日奖励</div>
+                <div class="tip-item">🎲 豹子获得3倍积分！</div>
+            </div>
+        </div>
+        
+        <p class="tip">💡 提示：点击骰子、按钮或按空格键都可以投掷</p>
+    </div>
+
+    <script>
+        let gameState = {
+            mode: 'single',
+            totalRolls: 0,
+            maxValue: 0,
+            history: [],
+            isRolling: false,
+            soundEnabled: true,
+            currentTheme: 0,
+            currentBet: null,
+            score: 0,
+            wins: 0,
+            losses: 0,
+            streak: 0,
+            maxStreak: 0,
+            level: 1,
+            experience: 0,
+            currentSkin: 'default',
+            claimedToday: false,
+            lastClaimDate: '',
+            challenges: {
+                rolls: 0,
+                wins: 0,
+                streak: 0,
+                perfect: 0
+            },
+            challengesCompleted: {
+                rolls: false,
+                wins: false,
+                streak: false,
+                perfect: false
+            },
+            achievements: {
+                first: false,
+                six: false,
+                doubleSix: false,
+                streak3: false,
+                hundred: false,
+                luckySeven: false,
+                streak5: false,
+                streak10: false,
+                thousand: false,
+                allSixes: false,
+                leopard: false,
+                pro: false
+            },
+            rolledNumbers: []
+        };
+
+        const themes = ['theme-cyber', 'theme-sunset', 'theme-ocean', 'theme-neon'];
+        const diceFaces = {
+            1: { x: 0, y: 0 },
+            2: { x: -90, y: 0 },
+            3: { x: 0, y: 90 },
+            4: { x: 0, y: -90 },
+            5: { x: 90, y: 0 },
+            6: { x: 180, y: 0 }
+        };
+
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            if (!gameState.soundEnabled) return;
+            initAudio();
+            
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            switch(type) {
+                case 'roll':
+                    oscillator.frequency.setValueAtTime(200, audioCtx.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                    oscillator.start(audioCtx.currentTime);
+                    oscillator.stop(audioCtx.currentTime + 0.2);
+                    break;
+                case 'win':
+                    oscillator.frequency.setValueAtTime(400, audioCtx.currentTime);
+                    oscillator.frequency.setValueAtTime(500, audioCtx.currentTime + 0.1);
+                    oscillator.frequency.setValueAtTime(600, audioCtx.currentTime + 0.2);
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    oscillator.start(audioCtx.currentTime);
+                    oscillator.stop(audioCtx.currentTime + 0.4);
+                    break;
+                case 'lose':
+                    oscillator.frequency.setValueAtTime(300, audioCtx.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    oscillator.start(audioCtx.currentTime);
+                    oscillator.stop(audioCtx.currentTime + 0.3);
+                    break;
+                case 'achievement':
+                    for (let i = 0; i < 3; i++) {
+                        setTimeout(() => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.frequency.setValueAtTime(500 + i * 100, audioCtx.currentTime);
+                            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                            osc.start(audioCtx.currentTime);
+                            osc.stop(audioCtx.currentTime + 0.2);
+                        }, i * 100);
+                    }
+                    break;
+                case 'reward':
+                    oscillator.frequency.setValueAtTime(520, audioCtx.currentTime);
+                    oscillator.frequency.setValueAtTime(650, audioCtx.currentTime + 0.15);
+                    oscillator.frequency.setValueAtTime(780, audioCtx.currentTime + 0.3);
+                    gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                    oscillator.start(audioCtx.currentTime);
+                    oscillator.stop(audioCtx.currentTime + 0.5);
+                    break;
+            }
+        }
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            document.getElementById('soundBtn').textContent = gameState.soundEnabled ? '🔊 音效' : '🔇 静音';
+            if (gameState.soundEnabled) playSound('win');
+        }
+
+        function changeTheme() {
+            document.body.classList.remove(...themes);
+            gameState.currentTheme = (gameState.currentTheme + 1) % (themes.length + 1);
+            if (gameState.currentTheme > 0) {
+                document.body.classList.add(themes[gameState.currentTheme - 1]);
+            }
+        }
+
+        function setSkin(skin) {
+            gameState.currentSkin = skin;
+            document.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+            document.querySelector(`[data-skin="${skin}"]`).classList.add('selected');
+            
+            const diceElements = document.querySelectorAll('.dice');
+            const skinClasses = ['dice-skin-gold', 'dice-skin-neon', 'dice-skin-fire'];
+            diceElements.forEach(dice => {
+                dice.classList.remove(...skinClasses);
+                if (skin !== 'default') {
+                    dice.classList.add(`dice-skin-${skin}`);
+                }
+            });
+        }
+
+        function setMode(mode) {
+            if (gameState.isRolling) return;
+            gameState.mode = mode;
+            
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
+            
+            const diceWrapper = document.getElementById('diceWrapper');
+            const betSection = document.getElementById('betSection');
+            const subtitle = document.getElementById('subtitle');
+            
+            if (mode === 'single') {
+                diceWrapper.innerHTML = `
+                    <div class="dice-container">
+                        <div class="dice ${gameState.currentSkin !== 'default' ? `dice-skin-${gameState.currentSkin}` : ''}" id="dice1" onclick="rollDice()">
+                            <div class="dice-face front"><div class="dot"></div></div>
+                            <div class="dice-face back"><div class="dot"></div></div>
+                            <div class="dice-face right"><div class="dot"></div></div>
+                            <div class="dice-face left"><div class="dot"></div></div>
+                            <div class="dice-face top"><div class="dot"></div></div>
+                            <div class="dice-face bottom"><div class="dot"></div></div>
+                        </div>
+                    </div>
+                `;
+                betSection.classList.add('hidden');
+                subtitle.textContent = '点击按钮或骰子开始游戏';
+                setupDiceFaces();
+            } else if (mode === 'double') {
+                diceWrapper.innerHTML = `
+                    <div class="dice-container">
+                        <div class="dice ${gameState.currentSkin !== 'default' ? `dice-skin-${gameState.currentSkin}` : ''}" id="dice1" onclick="rollDice()">
+                            <div class="dice-face front"><div class="dot"></div></div>
+                            <div class="dice-face back"><div class="dot"></div></div>
+                            <div class="dice-face right"><div class="dot"></div></div>
+                            <div class="dice-face left"><div class="dot"></div></div>
+                            <div class="dice-face top"><div class="dot"></div></div>
+                            <div class="dice-face bottom"><div class="dot"></div></div>
+                        </div>
+                    </div>
+                    <div class="dice-container">
+                        <div class="dice ${gameState.currentSkin !== 'default' ? `dice-skin-${gameState.currentSkin}` : ''}" id="dice2" onclick="rollDice()">
+                            <div class="dice-face front"><div class="dot"></div></div>
+                            <div class="dice-face back"><div class="dot"></div></div>
+                            <div class="dice-face right"><div class="dot"></div></div>
+                            <div class="dice-face left"><div class="dot"></div></div>
+                            <div class="dice-face top"><div class="dot"></div></div>
+                            <div class="dice-face bottom"><div class="dot"></div></div>
+                        </div>
+                    </div>
+                `;
+                betSection.classList.add('hidden');
+                subtitle.textContent = '点击按钮或骰子开始游戏';
+                setupDiceFaces();
+            } else if (mode === 'guess') {
+                diceWrapper.innerHTML = `
+                    <div class="dice-container">
+                        <div class="dice ${gameState.currentSkin !== 'default' ? `dice-skin-${gameState.currentSkin}` : ''}" id="dice1" onclick="rollDice()">
+                            <div class="dice-face front"><div class="dot"></div></div>
+                            <div class="dice-face back"><div class="dot"></div></div>
+                            <div class="dice-face right"><div class="dot"></div></div>
+                            <div class="dice-face left"><div class="dot"></div></div>
+                            <div class="dice-face top"><div class="dot"></div></div>
+                            <div class="dice-face bottom"><div class="dot"></div></div>
+                        </div>
+                    </div>
+                    <div class="dice-container">
+                        <div class="dice ${gameState.currentSkin !== 'default' ? `dice-skin-${gameState.currentSkin}` : ''}" id="dice2" onclick="rollDice()">
+                            <div class="dice-face front"><div class="dot"></div></div>
+                            <div class="dice-face back"><div class="dot"></div></div>
+                            <div class="dice-face right"><div class="dot"></div></div>
+                            <div class="dice-face left"><div class="dot"></div></div>
+                            <div class="dice-face top"><div class="dot"></div></div>
+                            <div class="dice-face bottom"><div class="dot"></div></div>
+                        </div>
+                    </div>
+                `;
+                betSection.classList.remove('hidden');
+                subtitle.textContent = '选择大小或单双，然后投掷！';
+                setupDiceFaces();
+                gameState.currentBet = null;
+                document.querySelectorAll('.bet-option').forEach(opt => opt.classList.remove('selected'));
+            }
+        }
+
+        function placeBet(bet) {
+            if (gameState.isRolling) return;
+            gameState.currentBet = bet;
+            document.querySelectorAll('.bet-option').forEach(opt => opt.classList.remove('selected'));
+            document.querySelector(`[data-bet="${bet}"]`).classList.add('selected');
+        }
+
+        function createDots(container, number) {
+            container.innerHTML = '';
+            const positions = {
+                1: [[50, 50]],
+                2: [[25, 25], [75, 75]],
+                3: [[25, 25], [50, 50], [75, 75]],
+                4: [[25, 25], [75, 25], [25, 75], [75, 75]],
+                5: [[25, 25], [75, 25], [50, 50], [25, 75], [75, 75]],
+                6: [[25, 25], [75, 25], [25, 50], [75, 50], [25, 75], [75, 75]]
+            };
+
+            positions[number].forEach(([x, y]) => {
+                const dot = document.createElement('div');
+                dot.className = 'dot';
+                dot.style.position = 'absolute';
+                dot.style.left = `${x}%`;
+                dot.style.top = `${y}%`;
+                dot.style.transform = 'translate(-50%, -50%)';
+                container.appendChild(dot);
+            });
+        }
+
+        function setupDiceFaces() {
+            const faces = ['front', 'back', 'right', 'left', 'top', 'bottom'];
+            const faceNumbers = [1, 6, 3, 4, 2, 5];
+            
+            const diceElements = document.querySelectorAll('.dice');
+            diceElements.forEach(dice => {
+                faces.forEach((face, index) => {
+                    const faceEl = dice.querySelector(`.dice-face.${face}`);
+                    if (faceEl) createDots(faceEl, faceNumbers[index]);
+                });
+            });
+        }
+
+        function setDiceFace(diceId, value) {
+            const dice = document.getElementById(diceId);
+            if (!dice) return;
+            const rotation = diceFaces[value];
+            dice.style.transform = `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`;
+        }
+
+        function rollDice() {
+            if (gameState.isRolling) return;
+            if (gameState.mode === 'guess' && !gameState.currentBet) {
+                document.getElementById('result').textContent = '⚠️ 请先选择你的赌注！';
+                return;
+            }
+            
+            gameState.isRolling = true;
+            const rollBtn = document.getElementById('rollBtn');
+            const result = document.getElementById('result');
+            
+            rollBtn.disabled = true;
+            result.textContent = '';
+            result.className = 'result-display';
+            
+            playSound('roll');
+            
+            const diceElements = document.querySelectorAll('.dice');
+            diceElements.forEach(dice => dice.classList.add('rolling'));
+            
+            const rollDuration = 2000;
+            
+            const animationInterval = setInterval(() => {
+                diceElements.forEach((dice, index) => {
+                    const randomFace = Math.floor(Math.random() * 6) + 1;
+                    const rotation = diceFaces[randomFace];
+                    dice.style.transform = `rotateX(${rotation.x + Math.random() * 360}deg) rotateY(${rotation.y + Math.random() * 360}deg)`;
+                });
+            }, 50);
+            
+            setTimeout(() => {
+                clearInterval(animationInterval);
+                
+                const values = [];
+                diceElements.forEach((dice, index) => {
+                    const finalValue = Math.floor(Math.random() * 6) + 1;
+                    values.push(finalValue);
+                    const rotation = diceFaces[finalValue];
+                    dice.style.transform = `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`;
+                    dice.classList.remove('rolling');
+                });
+                
+                const totalValue = values.reduce((a, b) => a + b, 0);
+                const displayValue = values.length === 1 ? values[0] : `${values.join(' + ')} = ${totalValue}`;
+                
+                gameState.totalRolls++;
+                document.getElementById('totalRolls').textContent = gameState.totalRolls;
+                document.getElementById('currentValue').textContent = displayValue;
+                
+                if (totalValue > gameState.maxValue) {
+                    gameState.maxValue = totalValue;
+                    document.getElementById('maxValue').textContent = gameState.maxValue;
+                }
+                
+                gameState.history.unshift(displayValue);
+                if (gameState.history.length > 15) gameState.history.pop();
+                updateHistory();
+                
+                updateChallenges(values, totalValue);
+                
+                if (gameState.mode === 'single') {
+                    if (!gameState.rolledNumbers.includes(values[0])) {
+                        gameState.rolledNumbers.push(values[0]);
+                    }
+                }
+                
+                let won = false;
+                if (gameState.mode === 'guess') {
+                    const isBig = totalValue >= 7 && totalValue <= 12;
+                    const isSmall = totalValue >= 2 && totalValue <= 6;
+                    const isOdd = totalValue % 2 === 1;
+                    const isEven = totalValue % 2 === 0;
+                    
+                    if ((gameState.currentBet === 'big' && isBig) ||
+                        (gameState.currentBet === 'small' && isSmall) ||
+                        (gameState.currentBet === 'odd' && isOdd) ||
+                        (gameState.currentBet === 'even' && isEven)) {
+                        won = true;
+                        gameState.wins++;
+                        gameState.streak++;
+                        gameState.score += 10 * gameState.streak;
+                        addExperience(10);
+                        playSound('win');
+                    } else {
+                        gameState.losses++;
+                        gameState.streak = 0;
+                        playSound('lose');
+                    }
+                    
+                    document.getElementById('streakValue').textContent = gameState.streak;
+                    document.getElementById('scoreValue').textContent = gameState.score;
+                    updateWinRate();
+                }
+                
+                let message = '';
+                if (gameState.mode === 'guess') {
+                    if (won) {
+                        message = `🎉 恭喜！${displayValue}，你猜对了！`;
+                        result.className = 'result-display success';
+                        if (values.length === 2 && values[0] === values[1]) {
+                            message += ' 豹子！x3倍！';
+                            gameState.score += 20;
+                            addExperience(20);
+                            document.getElementById('scoreValue').textContent = gameState.score;
+                        }
+                    } else {
+                        message = `😢 ${displayValue}，猜错了，再试一次！`;
+                        result.className = 'result-display fail';
+                    }
+                } else {
+                    const singleMessages = {
+                        1: '🎯 差一点！再来一次！',
+                        2: '😬 运气有点背哦',
+                        3: '🤔 还行，继续加油！',
+                        4: '😊 不错的成绩！',
+                        5: '🎉 很棒！继续努力！',
+                        6: '🎊 太棒了！完美的六点！'
+                    };
+                    
+                    if (values.length === 1) {
+                        message = singleMessages[values[0]];
+                    } else {
+                        if (values[0] === 6 && values[1] === 6) {
+                            message = '🌟 双龙戏珠！两个六点！';
+                            addExperience(30);
+                        } else if (values[0] === values[1]) {
+                            message = `✨ 豹子！两个${values[0]}！`;
+                            addExperience(15);
+                        } else if (totalValue === 7) {
+                            message = '🎰 幸运七！';
+                            addExperience(10);
+                        } else if (totalValue >= 10) {
+                            message = `🎊 ${displayValue}，大点数！`;
+                        } else {
+                            message = `🎲 ${displayValue}！`;
+                        }
+                    }
+                }
+                
+                result.textContent = message;
+                
+                checkAchievements(values, totalValue, won);
+                
+                if ((values.length === 1 && values[0] === 6) || 
+                    (values.length === 2 && values[0] === 6 && values[1] === 6) ||
+                    (gameState.mode === 'guess' && won)) {
+                    createConfetti();
+                }
+                
+                rollBtn.disabled = false;
+                gameState.isRolling = false;
+            }, rollDuration);
+        }
+
+        function updateChallenges(values, totalValue) {
+            gameState.challenges.rolls++;
+            
+            document.getElementById('progress-rolls').textContent = `${gameState.challenges.rolls}/100`;
+            
+            if (gameState.challenges.rolls >= 100 && !gameState.challengesCompleted.rolls) {
+                gameState.challengesCompleted.rolls = true;
+                gameState.score += 100;
+                document.getElementById('scoreValue').textContent = gameState.score;
+                document.getElementById('challenge-rolls').classList.add('completed');
+                createConfetti();
+            }
+            
+            if (gameState.mode === 'guess') {
+                const isBig = totalValue >= 7 && totalValue <= 12;
+                const isSmall = totalValue >= 2 && totalValue <= 6;
+                const isOdd = totalValue % 2 === 1;
+                const isEven = totalValue % 2 === 0;
+                
+                if ((gameState.currentBet === 'big' && isBig) ||
+                    (gameState.currentBet === 'small' && isSmall) ||
+                    (gameState.currentBet === 'odd' && isOdd) ||
+                    (gameState.currentBet === 'even' && isEven)) {
+                    gameState.challenges.wins++;
+                    document.getElementById('progress-wins').textContent = `${gameState.challenges.wins}/20`;
+                    
+                    if (gameState.challenges.wins >= 20 && !gameState.challengesCompleted.wins) {
+                        gameState.challengesCompleted.wins = true;
+                        gameState.score += 80;
+                        document.getElementById('scoreValue').textContent = gameState.score;
+                        document.getElementById('challenge-wins').classList.add('completed');
+                        createConfetti();
+                    }
+                }
+                
+                if (gameState.streak > gameState.challenges.streak) {
+                    gameState.challenges.streak = gameState.streak;
+                    document.getElementById('progress-streak').textContent = `${gameState.challenges.streak}/10`;
+                    
+                    if (gameState.challenges.streak >= 10 && !gameState.challengesCompleted.streak) {
+                        gameState.challengesCompleted.streak = true;
+                        gameState.score += 150;
+                        document.getElementById('scoreValue').textContent = gameState.score;
+                        document.getElementById('challenge-streak').classList.add('completed');
+                        createConfetti();
+                    }
+                }
+            }
+            
+            if (values.length === 2 && values[0] === values[1]) {
+                gameState.challenges.perfect++;
+                document.getElementById('progress-perfect').textContent = `${gameState.challenges.perfect}/5`;
+                
+                if (gameState.challenges.perfect >= 5 && !gameState.challengesCompleted.perfect) {
+                    gameState.challengesCompleted.perfect = true;
+                    gameState.score += 200;
+                    document.getElementById('scoreValue').textContent = gameState.score;
+                    document.getElementById('challenge-perfect').classList.add('completed');
+                    createConfetti();
+                }
+            }
+        }
+
+        function addExperience(points) {
+            gameState.experience += points;
+            const expNeeded = gameState.level * 100;
+            
+            if (gameState.experience >= expNeeded) {
+                gameState.experience -= expNeeded;
+                gameState.level++;
+                document.getElementById('levelValue').textContent = gameState.level;
+                createConfetti();
+            }
+            
+            const progress = (gameState.experience / expNeeded) * 100;
+            document.getElementById('levelProgress').style.width = `${progress}%`;
+        }
+
+        function checkAchievements(values, totalValue, won) {
+            const newAchievements = [];
+            
+            if (!gameState.achievements.first) {
+                gameState.achievements.first = true;
+                newAchievements.push('ach-first');
+            }
+            
+            if (values.some(v => v === 6) && !gameState.achievements.six) {
+                gameState.achievements.six = true;
+                newAchievements.push('ach-six');
+            }
+            
+            if (values.length === 2 && values[0] === 6 && values[1] === 6 && !gameState.achievements.doubleSix) {
+                gameState.achievements.doubleSix = true;
+                newAchievements.push('ach-double-six');
+            }
+            
+            if (gameState.streak >= 3 && !gameState.achievements.streak3) {
+                gameState.achievements.streak3 = true;
+                newAchievements.push('ach-streak-3');
+            }
+            
+            if (gameState.streak >= 5 && !gameState.achievements.streak5) {
+                gameState.achievements.streak5 = true;
+                newAchievements.push('ach-five-streak');
+            }
+            
+            if (gameState.streak >= 10 && !gameState.achievements.streak10) {
+                gameState.achievements.streak10 = true;
+                newAchievements.push('ach-ten-streak');
+            }
+            
+            if (gameState.totalRolls >= 100 && !gameState.achievements.hundred) {
+                gameState.achievements.hundred = true;
+                newAchievements.push('ach-hundred');
+            }
+            
+            if (values.length === 2 && totalValue === 7 && !gameState.achievements.luckySeven) {
+                gameState.achievements.luckySeven = true;
+                newAchievements.push('ach-lucky-seven');
+            }
+            
+            if (gameState.score >= 1000 && !gameState.achievements.thousand) {
+                gameState.achievements.thousand = true;
+                newAchievements.push('ach-thousand');
+            }
+            
+            if (gameState.rolledNumbers.length >= 6 && !gameState.achievements.allSixes) {
+                gameState.achievements.allSixes = true;
+                newAchievements.push('ach-all-sixes');
+            }
+            
+            if (gameState.challenges.perfect >= 5 && !gameState.achievements.leopard) {
+                gameState.achievements.leopard = true;
+                newAchievements.push('ach-leopard');
+            }
+            
+            const allAchievements = Object.values(gameState.achievements);
+            if (allAchievements.every(a => a) && !gameState.achievements.pro) {
+                gameState.achievements.pro = true;
+                newAchievements.push('ach-pro');
+            }
+            
+            if (newAchievements.length > 0) {
+                playSound('achievement');
+                newAchievements.forEach(id => {
+                    const el = document.getElementById(id);
+                    el.classList.remove('locked');
+                    el.classList.add('unlocked');
+                });
+            }
+        }
+
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+            if (!historyList) return;
+            
+            if (gameState.history.length === 0) {
+                historyList.innerHTML = '<span style="color: var(--silver); opacity: 0.6;">暂无记录</span>';
+                return;
+            }
+            
+            historyList.innerHTML = gameState.history.map(value => 
+                `<div class="history-item">${value}</div>`
+            ).join('');
+        }
+
+        function updateWinRate() {
+            const total = gameState.wins + gameState.losses;
+            if (total === 0) {
+                document.getElementById('winRate').textContent = '-';
+            } else {
+                const rate = Math.round((gameState.wins / total) * 100);
+                document.getElementById('winRate').textContent = `${rate}%`;
+            }
+        }
+
+        function createConfetti() {
+            const confettiContainer = document.getElementById('confetti');
+            const colors = ['#667eea', '#764ba2', '#f093fb', '#ffd700', '#00d9ff', '#ff6b6b'];
+            
+            for (let i = 0; i < 80; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti-piece';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                confetti.style.width = Math.random() * 10 + 5 + 'px';
+                confetti.style.height = Math.random() * 10 + 5 + 'px';
+                confettiContainer.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 4000);
+            }
+        }
+
+        function createLights() {
+            const lightsContainer = document.getElementById('lights');
+            
+            for (let i = 0; i < 20; i++) {
+                const light = document.createElement('div');
+                light.className = 'light';
+                light.style.left = Math.random() * 100 + '%';
+                light.style.top = Math.random() * 100 + '%';
+                light.style.animationDelay = Math.random() * 6 + 's';
+                light.style.opacity = Math.random() * 0.5 + 0.2;
+                lightsContainer.appendChild(light);
+            }
+        }
+
+        function claimDailyReward() {
+            const today = new Date().toDateString();
+            
+            if (gameState.lastClaimDate === today) {
+                document.getElementById('result').textContent = '⚠️ 今日奖励已领取！';
+                return;
+            }
+            
+            gameState.lastClaimDate = today;
+            gameState.score += 50;
+            document.getElementById('scoreValue').textContent = gameState.score;
+            document.getElementById('claimBtn').innerHTML = '<span class="claimed">✓ 已领取</span>';
+            document.getElementById('claimBtn').disabled = true;
+            document.getElementById('result').textContent = '🎉 成功领取每日奖励！+50积分';
+            playSound('reward');
+            createConfetti();
+        }
+
+        function resetGame() {
+            if (confirm('确定要重置游戏吗？所有进度将被清除。')) {
+                gameState = {
+                    mode: 'single',
+                    totalRolls: 0,
+                    maxValue: 0,
+                    history: [],
+                    isRolling: false,
+                    soundEnabled: gameState.soundEnabled,
+                    currentTheme: gameState.currentTheme,
+                    currentBet: null,
+                    score: 0,
+                    wins: 0,
+                    losses: 0,
+                    streak: 0,
+                    maxStreak: 0,
+                    level: 1,
+                    experience: 0,
+                    currentSkin: 'default',
+                    claimedToday: false,
+                    lastClaimDate: '',
+                    challenges: {
+                        rolls: 0,
+                        wins: 0,
+                        streak: 0,
+                        perfect: 0
+                    },
+                    challengesCompleted: {
+                        rolls: false,
+                        wins: false,
+                        streak: false,
+                        perfect: false
+                    },
+                    achievements: {
+                        first: false,
+                        six: false,
+                        doubleSix: false,
+                        streak3: false,
+                        hundred: false,
+                        luckySeven: false,
+                        streak5: false,
+                        streak10: false,
+                        thousand: false,
+                        allSixes: false,
+                        leopard: false,
+                        pro: false
+                    },
+                    rolledNumbers: []
+                };
+                
+                document.getElementById('totalRolls').textContent = '0';
+                document.getElementById('currentValue').textContent = '-';
+                document.getElementById('maxValue').textContent = '-';
+                document.getElementById('scoreValue').textContent = '0';
+                document.getElementById('streakValue').textContent = '0';
+                document.getElementById('levelValue').textContent = '1';
+                document.getElementById('levelProgress').style.width = '0%';
+                document.getElementById('winRate').textContent = '-';
+                document.getElementById('result').textContent = '';
+                document.getElementById('result').className = 'result-display';
+                document.getElementById('claimBtn').innerHTML = '领取奖励';
+                document.getElementById('claimBtn').disabled = false;
+                document.getElementById('progress-rolls').textContent = '0/100';
+                document.getElementById('progress-wins').textContent = '0/20';
+                document.getElementById('progress-streak').textContent = '0/10';
+                document.getElementById('progress-perfect').textContent = '0/5';
+                
+                document.querySelectorAll('.challenge-card').forEach(card => {
+                    card.classList.remove('completed');
+                });
+                
+                updateHistory();
+                
+                document.querySelectorAll('.achievement').forEach(el => {
+                    el.classList.add('locked');
+                    el.classList.remove('unlocked');
+                });
+                
+                document.querySelectorAll('.skin-option').forEach(opt => opt.classList.remove('selected'));
+                document.querySelector('[data-skin="default"]').classList.add('selected');
+                
+                const diceElements = document.querySelectorAll('.dice');
+                const skinClasses = ['dice-skin-gold', 'dice-skin-neon', 'dice-skin-fire'];
+                diceElements.forEach(dice => {
+                    dice.classList.remove(...skinClasses);
+                });
+                
+                setMode('single');
+            }
+        }
+
+        setupDiceFaces();
+        createLights();
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'Enter') {
+                e.preventDefault();
+                rollDice();
+            }
+        });
+    </script>
+</body>
+</html>
+
